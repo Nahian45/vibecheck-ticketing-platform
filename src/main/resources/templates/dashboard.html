@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - VibeCheck</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Global & Logo */
+    body { font-family: 'Montserrat', sans-serif; background-color: #f8f9fa; }
+    .logo-font { letter-spacing: -1px; font-size: 1.6rem; }
+    .vibe-text {
+      font-weight: 800;
+      background: linear-gradient(90deg, #a4f9b4 0%, #b1f9a4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .check-text { font-weight: 700; color: #1a1a1a; }
+
+    /* Navbar */
+    .nav-link { font-weight: 600; color: #444; margin: 0 15px; font-size: 0.95rem; transition: color 0.2s ease;}
+    .nav-link:hover { color: #2db357; }
+    .btn-brand {
+      background-color: #a4f9b4; border-color: #a4f9b4; color: #1a1a1a; font-weight: 700;
+    }
+    .btn-brand:hover { background-color: #8ce09c; color: #1a1a1a; }
+
+    /* Event Card Styles */
+    .event-card {
+      border-radius: 12px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      border: none;
+    }
+    .event-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.1) !important;
+    }
+    .event-img {
+      height: 200px;
+      object-fit: cover; object-position: center 12%;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+    .badge-overlay {
+      background-color: rgba(0, 0, 0, 0.8);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      border-radius: 4px;
+    }
+    .date-box {
+      width: 55px;
+      height: 55px;
+      background-color: #1a1a1a;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .event-ended .event-img { filter: grayscale(1); opacity: 0.75; }
+    .text-brand-link { color: #2db357; }
+
+    /* Filter pills */
+    .filter-row { white-space: nowrap; scrollbar-width: thin; }
+    .filter-pill {
+      display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; height: 40px; padding: 0 16px;
+      border: 1px solid #212529; border-radius: 50px; background-color: #fff;
+      color: #212529; font-weight: 600; font-size: 0.95rem; text-decoration: none;
+    }
+    .filter-pill.has-count { padding-right: 8px; }
+    .filter-pill:hover { background-color: #e9ecef; }
+    .filter-pill:focus-visible { outline: 2px solid #2db357; outline-offset: -4px; }
+    .filter-pill .count { min-width: 28px; padding: 2px 8px; border-radius: 50px; background-color: #e9ecef; font-size: 0.8rem; text-align: center; }
+    .filter-pill.active { background-color: #212529; color: #fff; }
+    .filter-pill.active .count { background-color: #a4f9b4; color: #1a1a1a; }
+  </style>
+</head>
+<body>
+
+<!-- Top Navbar -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white py-3 shadow-sm sticky-top">
+  <div class="container">
+    <!-- Left: Logo -->
+    <a class="navbar-brand text-decoration-none logo-font" href="/dashboard">
+      <span class="vibe-text">Vibe</span><span class="check-text">check</span>
+    </a>
+
+    <a class="nav-link text-warning fw-bold" href="/resale-market"><i class="fa-solid fa-store me-1"></i>Resale Market</a>
+    <!-- Right: Action Icons & Sign Out -->
+    <div class="d-flex align-items-center">
+
+      <!-- Wallet Icon (Only visible to Attendees) -->
+      <a th:if="${session.loggedInUser != null and session.loggedInUser.role == 'Attendee'}"
+         href="/my-tickets" class="text-dark me-4 text-decoration-none" title="My Tickets">
+        <i class="fa-solid fa-wallet fs-5"></i>
+      </a>
+
+      <!-- Organizer Studio Link (Only visible to Organizers) -->
+      <a th:if="${session.loggedInUser != null and session.loggedInUser.role == 'Organizer'}"
+         href="/organizer-dashboard" class="text-dark fw-bold me-4 text-decoration-none">
+        <i class="fa-solid fa-chart-pie me-1"></i> Studio
+      </a>
+
+      <!-- Create Event Button (Only visible to Organizers) -->
+      <a th:if="${session.loggedInUser != null and session.loggedInUser.role == 'Organizer'}"
+         href="/create-event" class="btn btn-outline-dark me-3 px-3 rounded-3">
+        + Create Event
+      </a>
+
+      <!-- Sign Out Button (Visible to everyone) -->
+      <a th:if="${session.loggedInUser != null}" href="/logout" class="btn btn-brand px-4 rounded-3">Sign Out</a>
+      <a th:if="${session.loggedInUser == null}" href="/login" class="btn btn-brand px-4 rounded-3">Log In</a>
+
+    </div>
+  </div>
+</nav>
+
+<!-- Main Events Container (Restored proper margins/padding) -->
+<div class="container mt-5 mb-5 pt-3">
+
+  <!-- Floating Success Alert Banner (for ticket purchases) -->
+  <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show shadow-lg" role="alert"
+       style="position: fixed; top: 90px; right: 20px; z-index: 1050; border-radius: 8px;">
+    <i class="fa-solid fa-circle-check me-2"></i>
+    <strong th:text="${successMessage}">Ticket purchased successfully!</strong>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+
+  <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+  <!-- Added Section Header -->
+  <div class="d-flex justify-content-between align-items-end mb-3">
+    <h3 class="fw-bold mb-0">Explore Upcomings!</h3>
+  </div>
+
+  <!-- Filter Row: quick filters with their number of events, then categories -->
+  <div class="filter-row d-flex gap-2 mb-4 pb-2 overflow-auto">
+    <a th:each="f : ${ {'all', 'today', 'week', 'free'} }" class="filter-pill has-count"
+       th:with="active=${currentShow == f and (f != 'all' or currentCategory == null)}"
+       th:href="${f == 'all'} ? @{/dashboard} : @{/dashboard(show=${f})}"
+       th:classappend="${active ? 'active' : ''}" th:attr="aria-current=${active ? 'true' : null}">
+      <span th:text="${f == 'all' ? 'All' : (f == 'today' ? 'Today' : (f == 'week' ? 'This week' : 'Free entry'))}">All</span>
+      <span class="count" th:text="${counts.get(f)}">0</span></a>
+
+    <a href="/dashboard?category=Music" class="filter-pill" th:classappend="${currentCategory == 'Music' ? 'active' : ''}">Music & Concerts</a>
+    <a href="/dashboard?category=Sports" class="filter-pill" th:classappend="${currentCategory == 'Sports' ? 'active' : ''}">Sports</a>
+    <a href="/dashboard?category=Theater" class="filter-pill" th:classappend="${currentCategory == 'Theater' ? 'active' : ''}">Theater & Comedy</a>
+    <a href="/dashboard?category=Tech" class="filter-pill" th:classappend="${currentCategory == 'Tech' ? 'active' : ''}">Tech</a>
+  </div>
+
+  <div th:if="${#lists.isEmpty(events)}" class="text-center text-muted py-5">
+    <i class="fa-regular fa-calendar-xmark fs-1 mb-3"></i>
+    <p class="fw-semibold mb-0">No events match this filter.</p>
+  </div>
+
+  <!-- Events Grid -->
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+
+    <!-- THYMELEAF LOOP -->
+    <div class="col" th:each="event : ${events}">
+      <div class="card h-100 shadow-sm event-card bg-white" th:classappend="${event.past ? 'event-ended' : ''}">
+
+        <!-- Top Image Area -->
+        <div class="position-relative">
+          <img th:src="${event.imageUrl}" onerror="this.onerror=null; this.src='/images/event-fallback.svg';" class="card-img-top w-100 event-img" alt="Event Image">
+          <span class="badge badge-overlay text-white position-absolute top-0 start-0 m-3 px-2 py-1" th:text="${event.category}">Category</span>
+          <span class="badge position-absolute bottom-0 start-0 m-3 px-2 py-1"
+                th:with="left=${event.regularAvailable + (event.vipAvailable ?: 0)}" th:if="${event.past or event.regularAvailable <= 5}"
+                th:classappend="${event.past ? 'bg-secondary' : (left == 0 ? 'bg-danger' : 'bg-warning text-dark')}"
+                th:text="${event.past ? 'Event ended' : (left == 0 ? 'Sold out' : (event.regularAvailable == 0 ? 'Only VIP left' : 'Only ' + event.regularAvailable + ' Regular left'))}">Few left</span>
+
+          <!-- SECURITY UI: Only show delete button to the event owner -->
+          <form th:if="${session.loggedInUser != null and session.loggedInUser.userId == event.organizerId}"
+                action="/delete-event" method="post" class="position-absolute top-0 end-0 m-2" style="z-index: 10;">
+            <input type="hidden" name="eventId" th:value="${event.eventId}">
+            <button type="submit" class="btn btn-sm btn-danger shadow"
+                    onclick="return confirm('Delete this event? Its tickets are removed and holders are refunded (simulated).');"
+                    style="border-radius: 8px;">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </form>
+        </div>
+
+        <!-- Bottom Text Area -->
+        <div class="card-body p-3 d-flex gap-3">
+          <div class="date-box text-white d-flex flex-column align-items-center justify-content-center">
+            <small class="text-uppercase" style="font-size: 0.65rem;" th:text="${#temporals.format(event.eventDate, 'MMM')}">Jan</small>
+            <strong class="lh-1" th:text="${#temporals.format(event.eventDate, 'dd')}">01</strong>
+          </div>
+          <div class="flex-grow-1" style="font-size: 0.85rem; color: #555; min-width: 0;">
+            <h6 class="card-title fw-bold text-truncate text-dark mb-2" style="font-size: 1.05rem;" th:title="${event.title}" th:text="${event.title}">Event Title</h6>
+            <div class="mb-1 text-truncate"><i class="fa-solid fa-location-dot text-brand-link me-2"></i><span th:text="${event.venue}">Venue Name</span></div>
+            <div class="mb-1"><i class="fa-solid fa-ticket text-brand-link me-2"></i><span th:text="${event.free ? 'Free entry' : 'From ৳' + #numbers.formatDecimal(event.regularPrice, 1, 'COMMA', 2, 'POINT')}">From ৳0.00</span></div>
+            <div class="fw-semibold" th:classappend="${event.past ? 'text-muted' : 'text-brand-link'}"
+                 th:text="${event.past ? 'Ended' : (event.daysUntil == 0 ? 'Today' : (event.daysUntil == 1 ? 'Tomorrow' : 'Starts in ' + event.daysUntil + ' days'))}">Starts soon</div>
+          </div>
+        </div>
+        <!-- Changed from Buy Ticket to View Details -->
+        <a th:href="@{/event/{id}(id=${event.eventId})}" class="btn btn-dark w-100 rounded-3 fw-bold py-2" style="font-size: 0.9rem;">
+          View Details
+        </a>
+
+        </div>
+
+      </div>
+    </div>
+    <!-- End Loop -->
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
