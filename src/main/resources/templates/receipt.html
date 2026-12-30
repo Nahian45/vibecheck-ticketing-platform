@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receipt - VibeCheck</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Montserrat', sans-serif; background-color: #f8f9fa; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+<div class="container py-5" style="max-width: 560px;">
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="text-center mb-4" th:with="ok=${payment.status == 'Success'}">
+      <i class="fa-solid fs-1 mb-3" th:classappend="${ok ? 'fa-circle-check text-success' : (payment.status == 'Refunded' ? 'fa-rotate-left text-secondary' : 'fa-circle-xmark text-danger')}"></i>
+      <h4 class="fw-bold" th:text="${ok ? 'Payment successful' : (payment.status == 'Refunded' ? 'Payment refunded' : 'Payment declined')}">Status</h4>
+      <p class="text-muted small mb-0" th:if="${payment.status == 'Failed'}">No ticket was issued and nothing was charged.</p>
+    </div>
+    <table class="table mb-4">
+      <tr><td class="text-muted">Reference</td><td class="text-end fw-semibold" th:text="${payment.reference}"></td></tr>
+      <tr><td class="text-muted">Buyer</td><td class="text-end" th:text="${buyerName}"></td></tr>
+      <tr><td class="text-muted">Event</td><td class="text-end" th:text="${payment.eventTitle}"></td></tr>
+      <tr><td class="text-muted">Ticket</td><td class="text-end" th:text="${payment.tierName + (payment.type == 'Resale' ? ' (resale)' : '')}"></td></tr>
+      <tr><td class="text-muted">Method</td><td class="text-end" th:text="${payment.method == 'Free' ? 'Free ticket' : payment.method + ' (simulated)'}"></td></tr>
+      <tr><td class="text-muted">Date</td><td class="text-end" th:text="${#temporals.format(payment.createdAt, 'MMM dd, yyyy HH:mm')}"></td></tr>
+      <tr><td class="fw-bold">Amount</td><td class="text-end fw-bold">৳<span th:text="${#numbers.formatDecimal(payment.amount, 1, 'COMMA', 2, 'POINT')}"></span></td></tr>
+    </table>
+    <div class="d-flex gap-2 no-print">
+      <a href="/my-tickets" class="btn btn-dark flex-fill" th:if="${payment.status != 'Failed'}">Open my wallet</a>
+      <a th:href="${payment.type == 'Resale' ? '/resale-market' : '/event/' + payment.eventId}" class="btn btn-dark flex-fill" th:if="${payment.status == 'Failed'}">Try again</a>
+      <button type="button" class="btn btn-outline-dark flex-fill" onclick="window.print()">Print</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
