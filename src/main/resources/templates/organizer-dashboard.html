@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Organizer Dashboard - VibeCheck</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Montserrat', sans-serif; background-color: #f8f9fa; }
+        .logo-font { letter-spacing: -1px; font-size: 1.6rem; }
+        .vibe-text { font-weight: 800; color: #a4f9b4; }
+        .check-text { font-weight: 700; color: #1a1a1a; }
+        .stat-card {
+            background: #1a1a1a; color: white; border-radius: 12px; padding: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .stat-value { font-size: 2.5rem; font-weight: 800; color: #a4f9b4; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white py-3 shadow-sm mb-5">
+    <div class="container">
+        <a class="navbar-brand text-decoration-none logo-font" href="/dashboard">
+            <span class="vibe-text">Vibe</span><span class="check-text">check</span>
+        </a>
+        <div class="d-flex">
+            <a href="/create-event" class="btn btn-brand fw-bold text-dark me-3 px-3 rounded-3" style="background-color: #a4f9b4;">+ Create Event</a>
+            <a href="/dashboard" class="btn btn-outline-dark me-2 rounded-3">Main Feed</a>
+            <a href="/logout" class="btn btn-dark px-4 rounded-3">Sign Out</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mb-5">
+    <div class="d-flex align-items-center mb-4">
+        <i class="fa-solid fa-chart-line fs-3 me-3" style="color: #2db357;"></i>
+        <h3 class="fw-bold mb-0">Organizer Studio</h3>
+    </div>
+    <!-- NEW: Feedback Messages from Check-In -->
+    <div th:if="${successMsg}" class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+        <i class="fa-solid fa-circle-check me-2"></i><strong th:text="${successMsg}"></strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMsg}" class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i><strong th:text="${errorMsg}"></strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- NEW: Gate Scanner UI -->
+    <div class="card shadow-sm border-0 rounded-4 mb-4" style="background-color: #f1fef4; border: 1px solid #a4f9b4 !important;">
+        <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between">
+            <div class="mb-3 mb-md-0">
+                <h5 class="fw-bold mb-1" style="color: #1a1a1a;"><i class="fa-solid fa-qrcode me-2 text-success"></i>Gate Scanner</h5>
+                <p class="text-muted small mb-0 fw-semibold">Enter an Attendee's QR code to verify entry.</p>
+            </div>
+            <form action="/check-in" method="post" class="d-flex flex-wrap flex-md-nowrap gap-2">
+                <input type="text" name="qrCode" class="form-control border-dark" placeholder="e.g. QR-12345678" required style="flex: 1 1 250px;">
+                <button type="submit" class="btn btn-dark fw-bold px-4 flex-grow-1 flex-md-grow-0 text-nowrap">Verify Ticket</button>
+            </form>
+        </div>
+    </div>
+    <!-- Top Stats Row -->
+    <div class="row gy-3 mb-5">
+        <div class="col-md-6">
+            <div class="stat-card">
+                <h6 class="text-uppercase text-white-50 fw-bold tracking-wide mb-2">Total Events Hosted</h6>
+                <div class="stat-value" th:text="${#lists.size(myEvents)}">0</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="stat-card">
+                <h6 class="text-uppercase text-white-50 fw-bold tracking-wide mb-2">Total Revenue Generated</h6>
+                <div class="stat-value">৳<span th:text="${#numbers.formatDecimal(totalRevenue, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Chart -->
+    <div class="card shadow-sm border-0 rounded-4 mb-4" th:unless="${#lists.isEmpty(myEvents)}">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Revenue by Event</h5>
+            <div style="height: 260px;"><canvas id="revenueChart" role="img" aria-label="Bar chart of revenue by event. The same figures are in the table below."></canvas></div>
+        </div>
+    </div>
+
+    <!-- Events Data Table -->
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                <tr>
+                    <th class="py-3 px-4 fw-semibold text-muted">Event Details</th>
+                    <th class="py-3 px-4 fw-semibold text-muted">Date</th>
+                    <th class="py-3 px-4 fw-semibold text-muted">Ticket Price</th>
+                    <th class="py-3 px-4 fw-semibold text-muted">Tickets Sold</th>
+                    <th class="py-3 px-4 fw-semibold text-muted">Checked In</th>
+                    <th class="py-3 px-4 fw-semibold text-muted">Net Revenue</th>
+                    <th class="py-3 px-4"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Empty State -->
+                <tr th:if="${#lists.isEmpty(myEvents)}">
+                    <td colspan="7" class="text-center py-5 text-muted fw-semibold">You haven't created any events yet.</td>
+                </tr>
+                <!-- Loop through events -->
+                <tr th:each="event : ${myEvents}">
+                    <td class="py-3 px-4 fw-bold"><span th:text="${event.title}">Event Title</span> <span th:if="${event.past}" class="badge bg-secondary ms-1">Ended</span></td>
+                    <td class="py-3 px-4" th:text="${#temporals.format(event.eventDate, 'MMM dd, yyyy')}">Date</td>
+                    <td class="py-3 px-4">৳<span th:text="${#numbers.formatDecimal(event.regularPrice, 1, 'COMMA', 2, 'POINT')}">0</span></td>
+                    <!-- Pull data from our Maps using the eventId -->
+                    <td class="py-3 px-4" th:with="capacity=${event.regularCapacity + (event.vipCapacity ?: 0)}">
+                        <span class="fw-bold text-primary" th:text="${salesMap[event.eventId] + ' / ' + capacity}">0</span>
+                        <div class="progress mt-1" style="height: 6px;">
+                            <div class="progress-bar bg-success" th:style="${'width: ' + (salesMap[event.eventId] * 100 / capacity) + '%'}"></div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4" th:text="${checkedInMap[event.eventId]}">0</td>
+                    <td class="py-3 px-4 fw-bold text-success">৳<span th:text="${#numbers.formatDecimal(revenueMap[event.eventId], 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                    <td class="py-3 px-4 text-nowrap"><a class="btn btn-sm btn-outline-dark" th:href="@{/organizer-dashboard(salesFor=${event.eventId})} + '#sales'">Sales</a>
+                        <a class="btn btn-sm btn-outline-dark" th:href="@{/edit-event/{id}(id=${event.eventId})}">Edit</a></td>
+                </tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+    <!-- Sales History -->
+    <div id="sales" class="card shadow-sm border-0 rounded-4 overflow-hidden mt-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+                <h5 class="fw-bold mb-1" th:text="${salesEvent != null ? 'Sales History: ' + salesEvent.title : 'Sales History'}">Sales History</h5>
+                <a th:if="${salesEvent != null}" href="/organizer-dashboard#sales" class="btn btn-sm btn-outline-dark text-nowrap">All events</a>
+            </div>
+            <p class="text-muted small mb-3">Latest 100 simulated payments. Resales go to the seller, so they are not part of your revenue.</p>
+            <p th:if="${#lists.isEmpty(sales)}" class="text-muted mb-0">No sales yet.</p>
+            <div th:unless="${#lists.isEmpty(sales)}" class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="sticky-top bg-white">
+                    <tr><th>Date</th><th>Buyer</th><th>Event</th><th>Type</th><th>Method</th><th class="text-end">Amount</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="sale : ${sales}">
+                        <td class="text-nowrap" th:text="${#temporals.format(sale.createdAt, 'MMM dd, yyyy HH:mm')}">Date</td>
+                        <td th:text="${buyerNames[sale.userId]}">Buyer</td>
+                        <td th:text="${sale.eventTitle + ' (' + sale.tierName + ')'}">Event</td>
+                        <td th:text="${sale.type == 'Resale' ? 'Resale' : 'First sale'}">Type</td>
+                        <td th:text="${sale.method}">Method</td>
+                        <td class="text-end text-nowrap">৳<span th:text="${#numbers.formatDecimal(sale.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                        <td><span class="badge" th:classappend="${sale.status == 'Success' ? 'bg-success' : (sale.status == 'Failed' ? 'bg-danger' : 'bg-secondary')}" th:text="${sale.status}">Status</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    const canvas = document.getElementById('revenueChart');
+    if (canvas && window.Chart) {
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: /*[[${chartLabels}]]*/ [],
+                datasets: [{ label: 'Revenue (৳)', data: /*[[${chartRevenue}]]*/ [], backgroundColor: '#2db357', maxBarThickness: 60 }]
+            },
+            options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+    }
+</script>
+</body>
+</html>
