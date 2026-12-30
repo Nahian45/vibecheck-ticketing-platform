@@ -1,55 +1,33 @@
 # VibeCheck: The Ticketing Platform
 
-Event ticketing web app built with Java 26, Spring Boot 4.1, Thymeleaf, Bootstrap 5 and MySQL.
-All payments are simulated.
+VibeCheck is an event ticketing website. People can browse events, buy tickets, get a QR code for entry, and resell
+tickets they can't use. Organizers can create events, follow their sales, and check tickets in at the gate.
 
-## Setup (Windows)
+Built with Java, Spring Boot, Thymeleaf, Bootstrap and MySQL. All payments are simulated, so no real money is used.
 
-1. Install JDK 26 and MySQL Server. Keep port 3306 and choose a root password.
-2. The app uses `root` / `root` by default. If yours differs, set it in the terminal you will run the app from:
-   ```powershell
-   $env:DB_USERNAME = "root"; $env:DB_PASSWORD = "your-password"
-   ```
-3. Run the app, then open http://localhost:8080. The first start creates the `vibecheck_db` database and its tables.
-   ```powershell
-   .\mvnw.cmd spring-boot:run
-   ```
+## Test accounts
 
-Run the tests (no MySQL needed):
+| Role | Email | Password |
+|---|---|---|
+| Organizer | organizer@vibecheck.test | demo1234 |
+| Attendee | attendee@vibecheck.test | demo1234 |
+| Second attendee | buyer@vibecheck.test | demo1234 |
 
-```powershell
-.\mvnw.cmd test
-```
+You can also create a new account to test with. Click **Sign up** on the login page and choose Attendee or Organizer.
 
-## Demo accounts
+## Test data
 
-The password for all three is `app.demo.password` in `src/main/resources/application.properties`.
+The site starts with 14 sample events, sample customers and a sales history.
 
-| Email | Role |
-|---|---|
-| organizer@vibecheck.test | Organizer |
-| attendee@vibecheck.test | Attendee |
-| buyer@vibecheck.test | Attendee |
+| What to test | Use this | Expected result |
+|---|---|---|
+| Buy a ticket | Technovation, "Payment approved" | Receipt, then a QR code in My Tickets |
+| Failed payment | Technovation, "Payment declined" | No ticket is issued |
+| Free ticket | Hult Prize at IUBAT | No payment method is asked for |
+| Ended event | Rise Above All 10X | Buying is closed |
+| Resale price limit | List a ticket above 110% of its price | The price is refused |
+| Resale | List a ticket, then buy it as the second attendee | The ticket moves to the buyer with a new code |
+| Gate check-in | Log in as organizer and enter a ticket code twice | Accepted once, then rejected |
+| Sales history | Organizer Studio, "Sales" on an event | A list of that event's sales |
 
-## Demo data
-
-A new database starts with 14 events, sample customers and a sales history. Two events have ended
-(ZFC 002 and Rise Above All 10X). Eight upcoming ones use names, dates, venues, starting
-prices and posters from public listings on tickify.live; their seat counts and sales are made up for this project.
-The posters belong to the event organizers and load from Tickify's website, so they need an internet connection.
-Without one, a local placeholder is shown.
-
-To start over with fresh data, stop the app, run `DROP DATABASE vibecheck_db;` in MySQL, and start it again.
-This deletes everything in that database.
-
-## Demo script (about 5 minutes)
-
-1. On the dashboard, try **This week** and **Free entry**, then point out the ended events in grey at the bottom. Open one: buying is closed.
-2. Log in as the attendee, open **Technovation** and buy a Regular ticket with the result set to *declined*. No ticket is issued.
-3. Buy it again with *approved*, then open the receipt and the wallet with its QR code and payment history.
-4. List the ticket for resale. Try a price above the 110% cap first.
-5. Log in as the buyer in a private window and buy it from the Resale Market. The entry code changes.
-6. Log in as the organizer. In **Studio**, enter the new code in Gate Scanner, then enter it again to see it rejected.
-7. Show the revenue chart. Click **Sales** on an ended event to see its full sales history, then edit an upcoming event.
-
-More detail: [module guide](docs/MODULE_GUIDE.md), [contributions](docs/CONTRIBUTIONS.md), [putting it online](docs/HOSTING.md).
+Event names and posters for some samples come from public listings on tickify.live and belong to their organizers.

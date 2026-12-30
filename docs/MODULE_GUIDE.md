@@ -12,10 +12,10 @@ Who did what is in [contributions](CONTRIBUTIONS.md).
 
 | Part | Main files | Presented by |
 |---|---|---|
-| 1. Accounts | `AuthController`, `PasswordConfig`, login, register and dashboard pages | |
-| 2. Events and organizer studio | `EventController`, event, create-event and studio pages | |
-| 3. Buying and payment | `PaymentController`, checkout and receipt pages | |
-| 4. Wallet, QR codes and resale | `TicketController`, `QrCodeService`, wallet and resale pages | |
+| 1. Accounts | `AuthController`, `PasswordConfig`, login, register and dashboard pages | Umme Salma Jui |
+| 2. Events and organizer studio | `EventController`, event, create-event and studio pages | Sharif Al Nahian |
+| 3. Buying and payment | `PaymentController`, checkout and receipt pages | Ziyadul Islam |
+| 4. Wallet, QR codes and resale | `TicketController`, `QrCodeService`, wallet and resale pages | Meher Nigar Tandra |
 
 Shared by all four: the database tables, `TicketService` (the ticket rules), demo data, tests and hosting.
 
