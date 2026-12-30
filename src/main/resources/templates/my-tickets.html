@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Tickets - VibeCheck</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Montserrat', sans-serif; background-color: #f8f9fa; }
+    .ticket-card { border-radius: 12px; overflow: hidden; }
+    .ticket-img { height: 100%; min-height: 200px; object-fit: cover; object-position: center 12%; }
+    .qr-section {
+      background-color: #1a1a1a;
+      color: white;
+      padding: 20px;
+      border-left: 2px dashed #444;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .mock-qr { background: white; padding: 10px; border-radius: 8px; margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-light bg-white py-3 shadow-sm mb-4">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/dashboard" style="font-size: 1.5rem; letter-spacing: -1px;"><span style="color: #a4f9b4;">Vibe</span>check</a>
+    <a href="/dashboard" class="btn btn-outline-dark rounded-3">Back to Feed</a>
+  </div>
+</nav>
+
+<div class="container mb-5">
+
+  <!-- Alerts for Resale Success/Error -->
+  <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+    <i class="fa-solid fa-circle-check me-2"></i><strong th:text="${successMessage}"></strong>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+    <i class="fa-solid fa-triangle-exclamation me-2"></i><strong th:text="${errorMessage}"></strong>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <div class="d-flex align-items-center mb-4">
+    <i class="fa-solid fa-wallet fs-3 me-3 text-success"></i>
+    <h3 class="fw-bold mb-0">My Digital Wallet</h3>
+  </div>
+
+  <div th:if="${#lists.isEmpty(tickets)}" class="text-center py-5">
+    <h5 class="text-muted fw-bold">Your wallet is empty.</h5>
+    <a href="/dashboard" class="btn btn-dark mt-3 px-4 rounded-pill">Explore Events</a>
+  </div>
+
+  <!-- Loop through tickets -->
+  <div th:each="ticket : ${tickets}" th:with="event=${eventMap[ticket.eventId]}" class="card ticket-card shadow-sm border-0 mb-4">
+    <div class="row g-0 h-100">
+
+      <!-- Left: Image -->
+      <div class="col-md-4">
+        <img th:src="${event.imageUrl}"
+             onerror="this.onerror=null; this.src='/images/event-fallback.svg';"
+             class="img-fluid w-100 ticket-img" alt="Event Image">
+      </div>
+
+      <!-- Middle: Details -->
+      <div class="col-md-5 p-4 d-flex flex-column justify-content-center bg-white">
+        <span class="badge bg-light text-dark border mb-2 align-self-start" th:text="${event.category}">Category</span>
+        <h4 class="fw-bold mb-3" th:text="${event.title}">Event Title</h4>
+
+        <div class="row g-3 text-muted small fw-semibold">
+          <div class="col-6"><i class="fa-regular fa-calendar me-2"></i> <span th:text="${#temporals.format(event.eventDate, 'MMM dd, yyyy')}">Date</span></div>
+          <div class="col-6"><i class="fa-solid fa-location-dot me-2"></i> <span th:text="${event.venue}">Venue</span></div>
+          <div class="col-6 mt-3"><i class="fa-solid fa-layer-group me-2"></i> <span th:text="${ticket.tierName}">Tier</span></div>
+          <div class="col-6 mt-3">
+            <i class="fa-solid fa-circle-check me-2" th:classappend="${ticket.checkInStatus == 'Checked-In' ? 'text-success' : ''}"></i>
+            Status: <span th:text="${ticket.checkInStatus}" th:classappend="${ticket.checkInStatus == 'Checked-In' ? 'text-success fw-bold' : ''}">Pending</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Mock QR Code & Resale Logic -->
+      <div class="col-md-3 qr-section text-center position-relative">
+
+        <!-- If listed for resale, blur the QR code AND show Cancel button -->
+        <div th:if="${ticket.isForResale}" class="position-absolute w-100 h-100 d-flex flex-column justify-content-center align-items-center" style="background: rgba(26,26,26,0.9); top:0; left:0; z-index: 5;">
+          <i class="fa-solid fa-store fs-1 text-warning mb-2"></i>
+          <h6 class="fw-bold text-warning mb-0">Listed on Market</h6>
+          <span class="small" th:if="${ticket.resalePrice != null}">৳<span th:text="${#numbers.formatDecimal(ticket.resalePrice, 1, 'COMMA', 2, 'POINT')}"></span></span>
+
+          <!-- Cancel Ad Button -->
+          <form action="/cancel-resale" method="post" class="mt-2">
+            <input type="hidden" name="ticketId" th:value="${ticket.ticketId}">
+            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill fw-bold px-3">
+              <i class="fa-solid fa-xmark me-1"></i> Cancel Ad
+            </button>
+          </form>
+        </div>
+
+        <div class="mock-qr">
+          <img th:if="${!ticket.isForResale}" th:src="@{/ticket-qr/{id}(id=${ticket.ticketId})}" width="130" height="130" alt="Ticket QR code">
+          <i th:if="${ticket.isForResale}" class="fa-solid fa-qrcode text-dark" style="font-size: 5rem;"></i>
+        </div>
+        <span class="small text-uppercase fw-bold text-light" style="letter-spacing: 1px;">Entry Code</span>
+        <span class="badge bg-light text-dark mt-2 fs-6 mb-3" th:text="${ticket.isForResale ? 'Hidden' : ticket.qrCode}">QR-123456</span>
+
+        <!-- Sell Button / Warning Logic -->
+        <th:block th:if="${!ticket.isForResale and ticket.checkInStatus == 'Pending'}">
+
+          <!-- Scenario A: 3+ Days Left (Can Sell) -->
+          <form th:if="${canResellMap[ticket.eventId]}" action="/list-resale" method="post" class="mt-auto w-100">
+            <input type="hidden" name="ticketId" th:value="${ticket.ticketId}">
+            <label class="small mb-1" th:for="${'price' + ticket.ticketId}">Your price (max ৳<span th:text="${#numbers.formatInteger(maxPriceMap[ticket.ticketId], 1)}"></span>)</label>
+            <input type="number" name="price" th:id="${'price' + ticket.ticketId}" class="form-control form-control-sm mb-2" min="0" step="0.01"
+                   th:max="${maxPriceMap[ticket.ticketId]}" required>
+            <button type="submit" class="btn btn-outline-light btn-sm w-100 rounded-pill fw-bold" onclick="return confirm('List this ticket on the marketplace? No refunds if it does not sell.');">
+              <i class="fa-solid fa-tags me-1"></i> Sell Ticket
+            </button>
+          </form>
+
+          <!-- Scenario B: Less than 3 Days Left (Red Warning) -->
+          <div th:if="${!canResellMap[ticket.eventId]}" class="mt-auto w-100 bg-danger text-white p-2 rounded-pill shadow-sm">
+            <i class="fa-solid fa-circle-exclamation me-1"></i> <span class="small fw-bold">Too late to sell</span>
+          </div>
+
+        </th:block>
+      </div>
+
+    </div>
+  </div>
+  <!-- End Loop -->
+
+  <!-- Simulated payment history -->
+  <div th:unless="${#lists.isEmpty(payments)}" class="card border-0 shadow-sm rounded-4 overflow-hidden mt-5">
+    <div class="card-body">
+      <h5 class="fw-bold mb-3">Payment History</h5>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Reference</th><th>Event</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+          <tr th:each="p : ${payments}">
+            <td><a th:href="@{/receipt/{ref}(ref=${p.reference})}" th:text="${p.reference}"></a></td>
+            <td th:text="${p.eventTitle + ' (' + p.tierName + ')'}"></td>
+            <td th:text="${p.method}"></td>
+            <td>৳<span th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}"></span></td>
+            <td><span class="badge" th:classappend="${p.status == 'Success' ? 'bg-success' : (p.status == 'Failed' ? 'bg-danger' : 'bg-secondary')}" th:text="${p.status}"></span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
